@@ -13,25 +13,26 @@ class test : public benchmark::test_case
   public:
     test(mapnik::parameters const& params)
         : test_case(params),
-          utf8_(from_u8string(u8"שלום"))
+          utf8_(from_u8string(u8"z\u6c34\U0001d10b"))
     {}
     bool validate() const
     {
-        std::wstring_convert<std::codecvt_utf8<char32_t>, char32_t> utf32conv;
-        std::u32string utf32 = utf32conv.from_bytes(utf8_);
-        if (utf32.size() != 4)
+        std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> utf16conv;
+        mapnik::value_unicode_string ustr{utf16conv.from_bytes(utf8_)};
+        // 0x7a 0x6c34 0xd834 0xdd0b
+        if (ustr.length() != 4)
             return false;
-        if (utf32[0] != 0x5e9 && utf32[1] != 0x5dc && utf32[2] != 0x5d5 && utf32[3] != 0x5dd)
+        if (ustr[0] != 0x7a && ustr[1] != 0x6c34 && ustr[2] != 0xd834 && ustr[3] != 0xdd0b)
             return false;
         return true;
     }
     bool operator()() const
     {
-        std::u32string utf32;
-        std::wstring_convert<std::codecvt_utf8<char32_t>, char32_t> utf32conv;
+        mapnik::value_unicode_string ustr;
+        std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> utf16conv;
         for (std::size_t i = 0; i < iterations_; ++i)
         {
-            utf32 = utf32conv.from_bytes(utf8_);
+            ustr = utf16conv.from_bytes(utf8_);
         }
         return true;
     }
@@ -44,25 +45,26 @@ class test2 : public benchmark::test_case
   public:
     test2(mapnik::parameters const& params)
         : test_case(params),
-          utf8_(from_u8string(u8"שלום"))
+          utf8_(from_u8string(u8"z\u6c34\U0001d10b"))
     {}
     bool validate() const
     {
         mapnik::transcoder tr_("utf-8");
-        mapnik::value_unicode_string utf32 = tr_.transcode(utf8_.data(), utf8_.size());
-        if (utf32.length() != 4)
+        mapnik::value_unicode_string ustr = tr_.transcode(utf8_.data(), utf8_.size());
+        // 0x7a 0x6c34 0xd834 0xdd0b
+        if (ustr.length() != 4)
             return false;
-        if (utf32[0] != 0x5e9 && utf32[1] != 0x5dc && utf32[2] != 0x5d5 && utf32[3] != 0x5dd)
+        if (ustr[0] != 0x7a && ustr[1] != 0x6c34 && ustr[2] != 0xd834 && ustr[3] != 0xdd0b)
             return false;
         return true;
     }
     bool operator()() const
     {
         mapnik::transcoder tr_("utf-8");
-        mapnik::value_unicode_string utf32;
+        mapnik::value_unicode_string ustr;
         for (std::size_t i = 0; i < iterations_; ++i)
         {
-            utf32 = tr_.transcode(utf8_.data(), utf8_.size());
+            ustr = tr_.transcode(utf8_.data(), utf8_.size());
         }
         return true;
     }
