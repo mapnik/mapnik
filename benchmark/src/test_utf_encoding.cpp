@@ -37,7 +37,6 @@ class test : public benchmark::test_case
     }
 };
 
-
 class test2 : public benchmark::test_case
 {
     std::string utf8_;
