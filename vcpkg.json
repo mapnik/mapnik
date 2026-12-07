@@ -11,12 +11,6 @@
     "boost-geometry",
     "boost-gil",
     "boost-interprocess",
-    {
-      "name": "boost-locale",
-      "features": [
-        "icu"
-      ]
-    },
     "boost-json",
     "boost-lockfree",
     "boost-msm",
@@ -31,7 +25,6 @@
       ]
     },
     "boost-spirit",
-    "boost-system",
     "cairo",
     "cairomm",
     {
