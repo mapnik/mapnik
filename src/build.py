@@ -62,9 +62,6 @@ regex = 'boost_regex%s' % env['BOOST_APPEND']
 # note: order matters on linux: see lorder | tsort
 lib_env['LIBS'] = [regex]
 
-if int(env['CXX_STD']) < 17 or env['USE_BOOST_FILESYSTEM']:
-    lib_env['LIBS'].append(filesystem)
-
 if env['COVERAGE']:
     lib_env.Append(LINKFLAGS='--coverage')
     lib_env.Append(CXXFLAGS='--coverage')
