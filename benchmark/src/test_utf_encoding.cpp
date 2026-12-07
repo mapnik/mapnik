@@ -18,7 +18,12 @@ class test : public benchmark::test_case
     bool validate() const
     {
         std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> utf16conv;
+#if (U_ICU_VERSION_MAJOR_NUM >= 76)
         mapnik::value_unicode_string ustr{utf16conv.from_bytes(utf8_)};
+#else
+        std::u16string utf16 = utf16conv.from_bytes(utf8_);
+        mapnik::value_unicode_string ustr{utf16.data(), static_cast<int32_t>(utf16.size())};
+#endif
         // 0x7a 0x6c34 0xd834 0xdd0b
         if (ustr.length() != 4)
             return false;
@@ -32,7 +37,12 @@ class test : public benchmark::test_case
         std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> utf16conv;
         for (std::size_t i = 0; i < iterations_; ++i)
         {
+#if (U_ICU_VERSION_MAJOR_NUM >= 76)
             ustr = utf16conv.from_bytes(utf8_);
+#else
+            std::u16string utf16 = utf16conv.from_bytes(utf8_);
+            ustr = mapnik::value_unicode_string{utf16.data(), static_cast<int32_t>(utf16.size())};
+#endif
         }
         return true;
     }
