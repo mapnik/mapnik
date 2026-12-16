@@ -6,6 +6,10 @@ Developers: Please commit along with changes.
 
 For a complete change history, see the git log.
 
+## Unreleased
+
+- Add a minimal C API to render from foreign function interfaces like Python ctypes, Java JNA, etc. Refs #4541.
+
 
 ## Mapnik 4.4.0
 

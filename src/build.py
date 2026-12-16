@@ -199,6 +199,7 @@ source = Split(
     dasharray_parser.cpp
     font_engine_freetype.cpp
     font_set.cpp
+    foreign.cpp
     function_call.cpp
     gradient.cpp
     path_expression_grammar_x3.cpp
