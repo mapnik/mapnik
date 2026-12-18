@@ -156,8 +156,9 @@ mapnik_result* mapnik_map_render(mapnik_map const* map,
             throw std::runtime_error("scale_factor must be greater than 0");
         }
 
-        if (width <= 0 || height <= 0) {
-            throw std::runtime_error("Wrong width or height, must be greater than 0");
+        if (width <= 0 || height <= 0)
+        {
+            throw std::runtime_error("width and height must be greater than 0");
         }
         
         mapnik::image_rgba8 image(width, height);
