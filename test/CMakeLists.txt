@@ -73,6 +73,7 @@ add_executable(mapnik-test-unit
     unit/imaging/webp_io.cpp
     unit/imaging/avif_io.cpp
     unit/map/background.cpp
+    unit/map/foreign.cpp
     unit/numerics/enumeration.cpp
     unit/numerics/safe_cast.cpp
     unit/pixel/agg_blend_src_over_test.cpp
