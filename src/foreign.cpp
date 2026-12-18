@@ -33,6 +33,7 @@
 #include <mapnik/map.hpp>
 
 // stl
+#include <cmath>
 #include <exception>
 #include <memory>
 #include <stdexcept>
@@ -144,14 +145,21 @@ mapnik_result* mapnik_map_render(mapnik_map const* map,
         {
             throw std::runtime_error(error);
         }
+
         if (!format)
         {
             throw std::runtime_error("format is required");
         }
-        if (!(scale_factor > 0))
+
+        if (std::isnan(scale_factor) || scale_factor <= 0)
         {
             throw std::runtime_error("scale_factor must be greater than 0");
         }
+
+        if (width <= 0 || height <= 0) {
+            throw std::runtime_error("Wrong width or height, must be greater than 0");
+        }
+        
         mapnik::image_rgba8 image(width, height);
         mapnik::Map view(map->map);
         view.resize(width, height);
@@ -159,10 +167,12 @@ mapnik_result* mapnik_map_render(mapnik_map const* map,
         {
             throw std::runtime_error("width or height out of range");
         }
+
         if (srs)
         {
             view.set_srs(srs);
         }
+
         if (bbox)
         {
             mapnik::box2d<double> extent;
@@ -176,6 +186,7 @@ mapnik_result* mapnik_map_render(mapnik_map const* map,
         {
             view.zoom_all(); // This is assumed as the default approach
         }
+        
         mapnik::agg_renderer<mapnik::image_rgba8> renderer(view, image, scale_factor);
         renderer.apply();
         result->data = mapnik::save_to_string(image, format);
