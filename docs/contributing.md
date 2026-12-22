@@ -2,19 +2,7 @@
 
 ## Building Mapnik for development
 
-Since tests, especially visual tests, are sensitive to versions of dependencies and their configuration, all tests are made against fixed versions of dependencies in prepared environment. There is [bootstrap](https://github.com/mapnik/mapnik/blob/master/bootstrap.sh) script to prepare the environment. Use it by sourcing the script, so all needed variables can be set in your shell session:
-
-```sh
-source bootstrap.sh
-```
-
-When the bootstrap script exits successfully, you can continue with usual `./configure && make` combination.
-
-The bootstrap script generates `config.py` in the root of the repository with options for the `configure` script. Be aware that setting custom options to the configure script can override options from `config.py`. This can possibly lead to a failed build. For example, `CUSTOM_CXXFLAGS = '-D_GLIBCXX_USE_CXX11_ABI=0'` is being set in `config.py`, thus you must not forget to include `-D_GLIBCXX_USE_CXX11_ABI=0` if you override `CUSTOM_CXXFLAGS` option of the configure script, otherwise the build will fail. This doesn't mean custom configure options in bootstrapped environment should be avoided. It should be perfectly fine to use custom compiler, for example:
-
-```sh
-./configure CXX=g++-6.4.0 CC=gcc-6.4.0
-```
+Since tests, especially visual tests, are sensitive to versions of dependencies and their configuration, CI builds the dependencies listed in [vcpkg.json](../vcpkg.json) with vcpkg and builds and tests Mapnik with the CMake presets in [CMakePresets.json](../CMakePresets.json) (see [.github/workflows/build_and_test.yml](../.github/workflows/build_and_test.yml)). See [cmake-usage.md](cmake-usage.md) for building with CMake and [INSTALL.md](../INSTALL.md) for other ways to build Mapnik from source.
 
 Once the build is successful, run tests to ensure all is prepared to start work on Mapnik.
 
