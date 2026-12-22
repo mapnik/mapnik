@@ -25,6 +25,7 @@
 
 // mapnik
 #include <mapnik/config.hpp> // for MAPNIK_DECL
+#include <mapnik/attribute.hpp>
 #include <mapnik/feature_style_processor.hpp>
 #include <mapnik/util/noncopyable.hpp>  // for noncopyable
 #include <mapnik/rule.hpp>              // for rule, symbolizers
@@ -157,14 +158,16 @@ class MAPNIK_DECL agg_renderer : public feature_style_processor<agg_renderer<T0>
                  buffer_type& pixmap,
                  double scale_factor = 1.0,
                  unsigned offset_x = 0,
-                 unsigned offset_y = 0);
+                 unsigned offset_y = 0,
+                 bool accurate_comp_ops = false);
     // create with external placement detector, possibly non-empty
     agg_renderer(Map const& m,
                  buffer_type& pixmap,
                  std::shared_ptr<detector_type> detector,
                  double scale_factor = 1.0,
                  unsigned offset_x = 0,
-                 unsigned offset_y = 0);
+                 unsigned offset_y = 0,
+                 bool accurate_comp_ops = false);
     // pass in mapnik::request object to provide the mutable things per render
     agg_renderer(Map const& m,
                  request const& req,
@@ -172,7 +175,8 @@ class MAPNIK_DECL agg_renderer : public feature_style_processor<agg_renderer<T0>
                  buffer_type& pixmap,
                  double scale_factor = 1.0,
                  unsigned offset_x = 0,
-                 unsigned offset_y = 0);
+                 unsigned offset_y = 0,
+                 bool accurate_comp_ops = false);
     ~agg_renderer();
     void start_map_processing(Map const& map);
     void end_map_processing(Map const& map);
@@ -255,6 +259,11 @@ class MAPNIK_DECL agg_renderer : public feature_style_processor<agg_renderer<T0>
 
     inline attributes const& variables() const { return common_.vars_; }
 
+    inline composite_mode_e adjust_comp_op(composite_mode_e mode) const
+    {
+        return apply_accurate_comp_ops(mode, accurate_comp_ops_);
+    }
+
   protected:
     template<typename R>
     void debug_draw_box(R& buf, box2d<double> const& extent, double x, double y, double angle = 0.0);
@@ -270,6 +279,7 @@ class MAPNIK_DECL agg_renderer : public feature_style_processor<agg_renderer<T0>
     double gamma_;
     // every pixel of the map has been opaque since the background was filled (see blends_with)
     bool opaque_ = false;
+    bool accurate_comp_ops_ = false;
     renderer_common common_;
     // the style being processed draws into a buffer of its own, composited when it ends
     bool composited_ = false;

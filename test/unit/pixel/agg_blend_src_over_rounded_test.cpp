@@ -6,8 +6,13 @@
 #include <cstdint>
 #include <cstring>
 
+#include <mapnik/agg_renderer.hpp>
 #include <mapnik/image.hpp>
 #include <mapnik/image_compositing.hpp>
+#include <mapnik/attribute.hpp>
+#include <mapnik/feature.hpp>
+#include <mapnik/map.hpp>
+#include <mapnik/symbolizer.hpp>
 
 #include "agg_color_rgba.h"
 #include "agg_pixfmt_rgba.h"
@@ -55,17 +60,43 @@ static_assert(static_cast<int>(mapnik::src_over_rounded) == static_cast<int>(agg
 
 TEST_CASE("src-over-rounded")
 {
-    SECTION("is registered under its name")
+    SECTION("is not a public composite operation name")
     {
-        auto mode = mapnik::comp_op_from_string("src-over-rounded");
-        REQUIRE(mode);
-        CHECK(*mode == mapnik::src_over_rounded);
-        auto name = mapnik::comp_op_to_string(mapnik::src_over_rounded);
-        REQUIRE(name);
-        CHECK(*name == "src-over-rounded");
-        // the existing operation is untouched
+        CHECK_FALSE(mapnik::comp_op_from_string("src-over-rounded"));
+        CHECK_FALSE(mapnik::comp_op_to_string(mapnik::src_over_rounded));
         REQUIRE(mapnik::comp_op_from_string("src-over"));
         CHECK(*mapnik::comp_op_from_string("src-over") == mapnik::src_over);
+    }
+
+    SECTION("accurate-comp-ops flag selects accurate src-over")
+    {
+        mapnik::point_symbolizer sym;
+        mapnik::context_ptr context = std::make_shared<mapnik::context_type>();
+        mapnik::feature_impl feature(context, 1);
+        mapnik::attributes vars;
+        CHECK(mapnik::apply_accurate_comp_ops(mapnik::src_over, false) == mapnik::src_over);
+        CHECK(mapnik::get<mapnik::composite_mode_e, mapnik::keys::comp_op>(sym, feature, vars) ==
+              mapnik::src_over);
+        CHECK(mapnik::apply_accurate_comp_ops(
+                mapnik::get<mapnik::composite_mode_e, mapnik::keys::comp_op>(sym, feature, vars), true) ==
+              mapnik::src_over_rounded);
+        CHECK(mapnik::apply_accurate_comp_ops(
+                mapnik::get<mapnik::composite_mode_e>(sym, mapnik::keys::comp_op, feature, vars, mapnik::src_over),
+                true) == mapnik::src_over_rounded);
+        mapnik::put(sym, mapnik::keys::comp_op, mapnik::multiply);
+        CHECK(mapnik::apply_accurate_comp_ops(
+                mapnik::get<mapnik::composite_mode_e, mapnik::keys::comp_op>(sym, feature, vars), true) ==
+              mapnik::multiply);
+
+        mapnik::Map map(1, 1);
+        mapnik::image_rgba8 standard_image(1, 1);
+        mapnik::agg_renderer<mapnik::image_rgba8> standard_renderer(map, standard_image);
+        CHECK(standard_renderer.adjust_comp_op(mapnik::src_over) == mapnik::src_over);
+
+        mapnik::image_rgba8 accurate_image(1, 1);
+        mapnik::agg_renderer<mapnik::image_rgba8> accurate_renderer(map, accurate_image, 1.0, 0, 0, true);
+        CHECK(accurate_renderer.adjust_comp_op(mapnik::src_over) == mapnik::src_over_rounded);
+        CHECK(accurate_renderer.adjust_comp_op(mapnik::multiply) == mapnik::multiply);
     }
 
     SECTION("div_mask is exactly round(x / 255)")

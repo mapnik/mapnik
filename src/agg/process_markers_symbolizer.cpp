@@ -63,13 +63,16 @@ struct agg_markers_renderer_context : markers_renderer_context
                                  feature_impl const& feature,
                                  attributes const& vars,
                                  BufferType& buf,
-                                 RasterizerType& ras)
+                                 RasterizerType& ras,
+                                 bool accurate_comp_ops)
         : buf_(buf),
           pixf_(buf_),
           renb_(pixf_),
-          ras_(ras)
+          ras_(ras),
+          accurate_comp_ops_(accurate_comp_ops)
     {
-        auto comp_op = get<composite_mode_e, keys::comp_op>(sym, feature, vars);
+        auto comp_op = apply_accurate_comp_ops(get<composite_mode_e, keys::comp_op>(sym, feature, vars),
+                                               accurate_comp_ops_);
         pixf_.comp_op(static_cast<agg::comp_op_e>(comp_op));
     }
 
@@ -102,6 +105,7 @@ struct agg_markers_renderer_context : markers_renderer_context
     pixfmt_type pixf_;
     renderer_base renb_;
     RasterizerType& ras_;
+    bool accurate_comp_ops_;
 };
 
 } // namespace detail
@@ -138,8 +142,8 @@ void agg_renderer<T0, T1>::process(markers_symbolizer const& sym,
     box2d<double> clip_box = clipping_extent(common_);
 
     using renderer_context_type = detail::agg_markers_renderer_context<svg_renderer_type, buf_type, rasterizer>;
-    blends_with(get<composite_mode_e, keys::comp_op>(sym, feature, common_.vars_));
-    renderer_context_type renderer_context(sym, feature, common_.vars_, render_buffer, *ras_ptr);
+    blends_with(adjust_comp_op(get<composite_mode_e, keys::comp_op>(sym, feature, common_.vars_)));
+    renderer_context_type renderer_context(sym, feature, common_.vars_, render_buffer, *ras_ptr, accurate_comp_ops_);
 
     render_markers_symbolizer(sym, feature, prj_trans, common_, clip_box, renderer_context);
 }

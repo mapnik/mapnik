@@ -65,6 +65,7 @@ struct agg_renderer_process_visitor_p
                                    std::unique_ptr<rasterizer> const& ras_ptr,
                                    gamma_method_enum& gamma_method,
                                    double& gamma,
+                                   bool accurate_comp_ops,
                                    polygon_pattern_symbolizer const& sym,
                                    mapnik::feature_impl& feature,
                                    proj_transform const& prj_trans)
@@ -73,6 +74,7 @@ struct agg_renderer_process_visitor_p
           ras_ptr_(ras_ptr),
           gamma_method_(gamma_method),
           gamma_(gamma),
+          accurate_comp_ops_(accurate_comp_ops),
           sym_(sym),
           feature_(feature),
           prj_trans_(prj_trans)
@@ -116,7 +118,10 @@ struct agg_renderer_process_visitor_p
         pattern_type pattern(image, common_, sym_, feature_, prj_trans_);
 
         pattern_type::pixfmt_type pixf(buf);
-        pixf.comp_op(static_cast<agg::comp_op_e>(get<composite_mode_e, keys::comp_op>(sym_, feature_, common_.vars_)));
+        composite_mode_e const comp_op =
+          apply_accurate_comp_ops(get<composite_mode_e, keys::comp_op>(sym_, feature_, common_.vars_),
+                                  accurate_comp_ops_);
+        pixf.comp_op(static_cast<agg::comp_op_e>(comp_op));
         pattern_type::renderer_base renb(pixf);
 
         if (prj_trans_.equal() && pattern.clip_)
@@ -134,6 +139,7 @@ struct agg_renderer_process_visitor_p
     std::unique_ptr<rasterizer> const& ras_ptr_;
     gamma_method_enum& gamma_method_;
     double& gamma_;
+    bool accurate_comp_ops_;
     polygon_pattern_symbolizer const& sym_;
     mapnik::feature_impl& feature_;
     proj_transform const& prj_trans_;
@@ -148,9 +154,9 @@ void agg_renderer<T0, T1>::process(polygon_pattern_symbolizer const& sym,
     if (filename.empty())
         return;
     std::shared_ptr<mapnik::marker const> marker = marker_cache::instance().find(filename, true);
-    blends_with(get<composite_mode_e, keys::comp_op>(sym, feature, common_.vars_));
+    blends_with(adjust_comp_op(get<composite_mode_e, keys::comp_op>(sym, feature, common_.vars_)));
     agg_renderer_process_visitor_p<buffer_type>
-      visitor(common_, buffers_.top().get(), ras_ptr, gamma_method_, gamma_, sym, feature, prj_trans);
+      visitor(common_, buffers_.top().get(), ras_ptr, gamma_method_, gamma_, accurate_comp_ops_, sym, feature, prj_trans);
     util::apply_visitor(visitor, *marker);
 }
 

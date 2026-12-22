@@ -79,6 +79,15 @@ enum composite_mode_e {
     src_over_rounded
 };
 
+inline composite_mode_e apply_accurate_comp_ops(composite_mode_e mode, bool accurate_comp_ops)
+{
+    if (mode == src_over && accurate_comp_ops)
+    {
+        return src_over_rounded;
+    }
+    return mode;
+}
+
 MAPNIK_DECL std::optional<composite_mode_e> comp_op_from_string(std::string const& name);
 MAPNIK_DECL std::optional<std::string> comp_op_to_string(composite_mode_e comp_op);
 

@@ -88,8 +88,9 @@ struct thunk_renderer<image_rgba8> : render_thunk_list_dispatch
         ras_ptr_->reset();
         buf_type render_buffer(buf_.bytes(), buf_.width(), buf_.height(), buf_.row_size());
         pixfmt_comp_type pixf(render_buffer);
-        ren_.blends_with(thunk.comp_op_);
-        pixf.comp_op(static_cast<agg::comp_op_e>(thunk.comp_op_));
+        composite_mode_e const comp_op = ren_.adjust_comp_op(thunk.comp_op_);
+        ren_.blends_with(comp_op);
+        pixf.comp_op(static_cast<agg::comp_op_e>(comp_op));
         renderer_base renb(pixf);
         svg::vertex_stl_adapter<svg::svg_path_storage> stl_storage(thunk.src_->source());
         svg_path_adapter svg_path(stl_storage);
@@ -116,8 +117,9 @@ struct thunk_renderer<image_rgba8> : render_thunk_list_dispatch
         ras_ptr_->reset();
         buf_type render_buffer(buf_.bytes(), buf_.width(), buf_.height(), buf_.row_size());
         pixfmt_comp_type pixf(render_buffer);
-        ren_.blends_with(thunk.comp_op_);
-        pixf.comp_op(static_cast<agg::comp_op_e>(thunk.comp_op_));
+        composite_mode_e const comp_op = ren_.adjust_comp_op(thunk.comp_op_);
+        ren_.blends_with(comp_op);
+        pixf.comp_op(static_cast<agg::comp_op_e>(comp_op));
         renderer_base renb(pixf);
 
         agg::trans_affine offset_tr = thunk.tr_;
@@ -133,9 +135,10 @@ struct thunk_renderer<image_rgba8> : render_thunk_list_dispatch
 
     virtual void operator()(text_render_thunk const& thunk)
     {
-        ren_.blends_with(thunk.comp_op_);
-        tex_.set_comp_op(thunk.comp_op_);
-        tex_.set_halo_comp_op(thunk.comp_op_);
+        composite_mode_e const comp_op = ren_.adjust_comp_op(thunk.comp_op_);
+        ren_.blends_with(comp_op);
+        tex_.set_comp_op(comp_op);
+        tex_.set_halo_comp_op(comp_op);
         tex_.set_halo_rasterizer(thunk.halo_rasterizer_);
 
         for (auto const& glyphs : thunk.placements_)
@@ -148,7 +151,7 @@ struct thunk_renderer<image_rgba8> : render_thunk_list_dispatch
                                    *mark->marker_,
                                    mark->transform_,
                                    thunk.opacity_,
-                                   thunk.comp_op_);
+                                   comp_op);
             }
             tex_.render(*glyphs);
         }

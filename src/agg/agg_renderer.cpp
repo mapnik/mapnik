@@ -169,7 +169,12 @@ void clear_spans(image_rgba8& image, std::vector<row_span> const& spans)
 } // namespace
 
 template<typename T0, typename T1>
-agg_renderer<T0, T1>::agg_renderer(Map const& m, T0& pixmap, double scale_factor, unsigned offset_x, unsigned offset_y)
+agg_renderer<T0, T1>::agg_renderer(Map const& m,
+                                   T0& pixmap,
+                                   double scale_factor,
+                                   unsigned offset_x,
+                                   unsigned offset_y,
+                                   bool accurate_comp_ops)
     : feature_style_processor<agg_renderer>(m, scale_factor),
       buffers_(),
       internal_buffers_(m.width(), m.height()),
@@ -177,6 +182,7 @@ agg_renderer<T0, T1>::agg_renderer(Map const& m, T0& pixmap, double scale_factor
       ras_ptr(std::make_unique<rasterizer>()),
       gamma_method_(gamma_method_enum::GAMMA_POWER),
       gamma_(1.0),
+      accurate_comp_ops_(accurate_comp_ops),
       common_(m, attributes(), offset_x, offset_y, m.width(), m.height(), scale_factor)
 {
     setup(m, pixmap);
@@ -189,7 +195,8 @@ agg_renderer<T0, T1>::agg_renderer(Map const& m,
                                    T0& pixmap,
                                    double scale_factor,
                                    unsigned offset_x,
-                                   unsigned offset_y)
+                                   unsigned offset_y,
+                                   bool accurate_comp_ops)
     : feature_style_processor<agg_renderer>(m, scale_factor),
       buffers_(),
       internal_buffers_(req.width(), req.height()),
@@ -197,6 +204,7 @@ agg_renderer<T0, T1>::agg_renderer(Map const& m,
       ras_ptr(std::make_unique<rasterizer>()),
       gamma_method_(gamma_method_enum::GAMMA_POWER),
       gamma_(1.0),
+      accurate_comp_ops_(accurate_comp_ops),
       common_(m, req, vars, offset_x, offset_y, req.width(), req.height(), scale_factor)
 {
     setup(m, pixmap);
@@ -208,7 +216,8 @@ agg_renderer<T0, T1>::agg_renderer(Map const& m,
                                    std::shared_ptr<T1> detector,
                                    double scale_factor,
                                    unsigned offset_x,
-                                   unsigned offset_y)
+                                   unsigned offset_y,
+                                   bool accurate_comp_ops)
     : feature_style_processor<agg_renderer>(m, scale_factor),
       buffers_(),
       internal_buffers_(m.width(), m.height()),
@@ -216,6 +225,7 @@ agg_renderer<T0, T1>::agg_renderer(Map const& m,
       ras_ptr(std::make_unique<rasterizer>()),
       gamma_method_(gamma_method_enum::GAMMA_POWER),
       gamma_(1.0),
+      accurate_comp_ops_(accurate_comp_ops),
       common_(m, attributes(), offset_x, offset_y, m.width(), m.height(), scale_factor, detector)
 {
     setup(m, pixmap);
@@ -294,7 +304,7 @@ void agg_renderer<T0, T1>::setup(Map const& m, buffer_type& pixmap)
         std::shared_ptr<mapnik::marker const> bg_marker = mapnik::marker_cache::instance().find(*image_filename, true);
         setup_agg_bg_visitor<buffer_type> visitor(pixmap,
                                                   common_,
-                                                  m.background_image_comp_op(),
+                                                  adjust_comp_op(m.background_image_comp_op()),
                                                   m.background_image_opacity());
         util::apply_visitor(visitor, *bg_marker);
     }
@@ -370,7 +380,7 @@ void agg_renderer<T0, T1>::end_layer_processing(layer const& lyr)
 
     if (&current_buffer != &previous_buffer)
     {
-        composite_mode_e comp_op = lyr.comp_op() ? *lyr.comp_op() : src_over;
+        composite_mode_e comp_op = adjust_comp_op(lyr.comp_op() ? *lyr.comp_op() : src_over);
         blends_with(comp_op);
         composite(previous_buffer, current_buffer, comp_op, lyr.get_opacity(), 0, 0);
         // A parent layer may contain only pixels composited from its children.
@@ -477,7 +487,7 @@ void agg_renderer<T0, T1>::end_style_processing(feature_type_style const& st)
     {
         if (st.comp_op())
         {
-            blends_with(*st.comp_op());
+            blends_with(adjust_comp_op(*st.comp_op()));
         }
         bool const transparent_is_identity = !st.comp_op() || *st.comp_op() == src_over || *st.comp_op() == darken;
         bool const skip_empty = !current_buffer.painted() && st.image_filters().empty() && transparent_is_identity;
@@ -514,7 +524,7 @@ void agg_renderer<T0, T1>::end_style_processing(feature_type_style const& st)
             {
                 composite_spans(previous_buffer,
                                 current_buffer,
-                                *st.comp_op(),
+                                adjust_comp_op(*st.comp_op()),
                                 spans,
                                 st.get_opacity(),
                                 -common_.t_.offset(),
@@ -524,7 +534,7 @@ void agg_renderer<T0, T1>::end_style_processing(feature_type_style const& st)
             {
                 composite_spans(previous_buffer,
                                 current_buffer,
-                                src_over,
+                                adjust_comp_op(src_over),
                                 spans,
                                 st.get_opacity(),
                                 -common_.t_.offset(),
@@ -534,7 +544,7 @@ void agg_renderer<T0, T1>::end_style_processing(feature_type_style const& st)
             {
                 composite(previous_buffer,
                           current_buffer,
-                          *st.comp_op(),
+                          adjust_comp_op(*st.comp_op()),
                           st.get_opacity(),
                           -common_.t_.offset(),
                           -common_.t_.offset());
