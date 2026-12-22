@@ -47,21 +47,15 @@ mapnik_find_plugin_dir(MAPNIK_PLUGINS_DIR)
 ## Recommendations
 
 If you target a specific platform, it is recommended to create a toolchain file and set all the options and library path that you would normally set via cmd line options.
-If you are using a recent cmake version (>=3.20), it is recommended to use a CMakePreset instead. https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html
+You can use [CMake presets](https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html) to save build settings. Mapnik requires CMake 3.30 or newer.
 
 
 ## CMakePreset example
 
-If you are using CMakePresets and need to add vcpkg integration, just create a `CMakeUserPresets.json` file beside `CMakePresets.json. 
-This could look like this:
+To use a local vcpkg installation with the Windows presets, create a `CMakeUserPresets.json` file beside `CMakePresets.json`.
 ```json
 {
-    "version": 2,
-    "cmakeMinimumRequired": {
-        "major": 3,
-        "minor": 20,
-        "patch": 0
-    },
+    "version": 6,
     "configurePresets": [
         {
             "name": "vcpkg",
@@ -69,30 +63,35 @@ This could look like this:
             "cacheVariables": {
                 "CMAKE_TOOLCHAIN_FILE": "<path-to-vcpkg>/scripts/buildsystems/vcpkg.cmake"
             }
-        }
+        },
         {
             "name": "vcpkg-x64-win-debug",
-            "inherits": ["vcpkg", "windows-default-debug"]
+            "inherits": ["vcpkg", "windows-debug"]
         },
         {
             "name": "vcpkg-x64-win-release",
-            "inherits": ["vcpkg", "windows-default-release"]
+            "inherits": ["vcpkg", "windows-release"]
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "vcpkg-x64-win-debug",
+            "configurePreset": "vcpkg-x64-win-debug"
+        },
+        {
+            "name": "vcpkg-x64-win-release",
+            "configurePreset": "vcpkg-x64-win-release"
         }
     ]
 }
 ```
 
 
-If your libraries are not in the global search paths, you could add a own `CMakeUserPresets.json` with 
+On Linux, you can use a `CMakeUserPresets.json` to point CMake at libraries outside the default search paths.
 
 ```json
 {
-    "version": 2,
-    "cmakeMinimumRequired": {
-        "major": 3,
-        "minor": 20,
-        "patch": 0
-    },
+    "version": 6,
     "configurePresets": [
         {
             "name": "linux-clang-debug-own",
@@ -103,12 +102,18 @@ If your libraries are not in the global search paths, you could add a own `CMake
                 "CMAKE_INSTALL_PREFIX": "${sourceDir}/install"
             }
         }
+    ],
+    "buildPresets": [
+        {
+            "name": "linux-clang-debug-own",
+            "configurePreset": "linux-clang-debug-own"
+        }
     ]
 }
 ```
 
-Build with: 
+Run both commands with the name of your preset.
 ```
-$ cmake --preset <configure_preset_name>
-$ cmake --build --preset <build_preset_name>
+$ cmake --preset <preset-name>
+$ cmake --build --preset <preset-name>
 ```
