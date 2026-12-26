@@ -58,8 +58,9 @@ void agg_renderer<T0, T1>::process(raster_symbolizer const& sym,
       prj_trans,
       common_,
       [&](image_rgba8 const& target, composite_mode_e comp_op, double opacity, int start_x, int start_y) {
-          blends_with(comp_op);
-          composite(buffers_.top().get(), target, comp_op, opacity, start_x, start_y);
+          composite_mode_e const effective_comp_op = adjust_comp_op(comp_op);
+          blends_with(effective_comp_op);
+          composite(buffers_.top().get(), target, effective_comp_op, opacity, start_x, start_y);
       });
 }
 
