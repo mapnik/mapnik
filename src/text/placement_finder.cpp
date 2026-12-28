@@ -34,6 +34,9 @@
 #include <mapnik/util/math.hpp>
 
 // stl
+#include <algorithm>
+#include <cmath>
+#include <limits>
 #include <vector>
 #include <memory>
 
@@ -277,11 +280,25 @@ bool placement_finder::single_line_placement(vertex_cache& pp, text_upright_e or
 
         if (adjust)
         {
-            text_layout::const_iterator longest_line = layout.longest_line();
-            if (longest_line != layout.end())
+            // All lines share one character spacing. Take the largest one that lets every line fit:
+            // the widest line is not always the one with the most glyphs.
+            adjust_character_spacing = std::numeric_limits<double>::infinity();
+            for (auto const& line : layout)
             {
-                adjust_character_spacing = (pp.length() - longest_line->glyphs_width()) / longest_line->space_count();
-                layout_width = longest_line->glyphs_width() + longest_line->space_count() * adjust_character_spacing;
+                if (line.space_count() > 0)
+                {
+                    adjust_character_spacing =
+                      std::min(adjust_character_spacing, (pp.length() - line.glyphs_width()) / line.space_count());
+                }
+            }
+            if (std::isinf(adjust_character_spacing))
+                adjust_character_spacing = .0; // no line has more than one glyph
+
+            layout_width = .0;
+            for (auto const& line : layout)
+            {
+                layout_width =
+                  std::max(layout_width, line.glyphs_width() + line.space_count() * adjust_character_spacing);
             }
         }
 
