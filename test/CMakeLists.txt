@@ -97,6 +97,7 @@ add_executable(mapnik-test-unit
     unit/symbolizer/symbolizer_test.cpp
     unit/text/script_runs.cpp
     unit/text/shaping.cpp
+    unit/text/text_adjust_alignment.cpp
     unit/text/text_placements_list.cpp
     unit/text/text_placements_simple.cpp
     unit/util/char_array_buffer.cpp
