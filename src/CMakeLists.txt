@@ -88,6 +88,7 @@ target_sources(mapnik PRIVATE
     feature_type_style.cpp
     font_engine_freetype.cpp
     font_set.cpp
+    foreign.cpp
     fs.cpp
     function_call.cpp
     generate_image_filters.cpp
